@@ -1,0 +1,53 @@
+#  Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+
+# Ścieżka do folderu z plikami txt
+$sourceFolder = "C:\Users\tomas\Downloads\dasdsa"
+
+# Plik wynikowy
+$outputFile = "C:\Users\tomas\Downloads\wynik.txt"
+$outputDir = "C:\Users\tomas\Downloads\"
+
+$ChunkSize  = 50KB  # 51200 bajtów
+
+# Wyczyść plik wynikowy, jeśli już istnieje
+if (Test-Path $outputFile) {
+    Clear-Content $outputFile
+}
+
+# Pobierz wszystkie pliki txt
+Get-ChildItem -Path $sourceFolder | ForEach-Object {
+    # Dodaj nagłówek z nazwą pliku
+    Add-Content $outputFile "===== $($_.Name) ====="
+    Add-Content $outputFile ""
+
+    # Dodaj zawartość pliku
+    Get-Content $_.FullName | Add-Content $outputFile
+
+    # Pusta linia po każdym pliku
+    Add-Content $outputFile ""
+    Add-Content $outputFile ""
+}
+
+
+# Utwórz katalog wyjściowy jeśli nie istnieje
+if (!(Test-Path $OutputDir)) {
+    New-Item -ItemType Directory -Path $OutputDir | Out-Null
+}
+
+$buffer = New-Object byte[] $ChunkSize
+$index = 1
+ 
+$inputStream = [System.IO.File]::OpenRead($outputFile)
+
+try {
+    while (($bytesRead = $inputStream.Read($buffer, 0, $ChunkSize)) -gt 0) {
+        $outputFile = Join-Path $OutputDir ("plik_part_{0}.txt" -f $index)
+        $outputStream = [System.IO.File]::Create($outputFile)
+        $outputStream.Write($buffer, 0, $bytesRead)
+        $outputStream.Close()
+        $index++
+    }
+}
+finally {
+    $inputStream.Close()
+}
